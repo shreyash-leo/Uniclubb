@@ -266,7 +266,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
               }
               if (!snapshot.hasData) {
                 return const Padding(
-                  padding: EdgeInsets.all(30),
+                  padding: EdgeInsets.all(32),
                   child: Center(child: CircularProgressIndicator()),
                 );
               }

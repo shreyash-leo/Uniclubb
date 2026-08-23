@@ -4,6 +4,8 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/supabase/uniclub_repository.dart';
 import '../../shared/notification_action.dart';
 import '../../shared/widgets.dart';
+import '../../ui/app_colors.dart';
+import '../../ui/design_tokens.dart';
 import '../event/event_management_screen.dart';
 import '../finance/finance_screen.dart';
 import '../messaging/club_work_screen.dart';
@@ -39,14 +41,15 @@ class ClubDashboardScreen extends StatelessWidget {
           bottom: const TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
+            padding: EdgeInsets.symmetric(horizontal: 8),
             tabs: [
-              Tab(height: 40, text: 'Dashboard'),
-              Tab(height: 40, text: 'Announcements'),
-              Tab(height: 40, text: 'Events'),
-              Tab(height: 40, text: 'Members'),
-              Tab(height: 40, text: 'Tasks'),
-              Tab(height: 40, text: 'Finance'),
-              Tab(height: 40, text: 'Settings'),
+              Tab(height: 44, text: 'Dashboard'),
+              Tab(height: 44, text: 'Announcements'),
+              Tab(height: 44, text: 'Events'),
+              Tab(height: 44, text: 'Members'),
+              Tab(height: 44, text: 'Tasks'),
+              Tab(height: 44, text: 'Finance'),
+              Tab(height: 44, text: 'Settings'),
             ],
           ),
         ),
@@ -319,9 +322,9 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
                         children: [
                           NetworkPicture(
                               url: user['avatar_url'] as String?,
-                              width: 54,
-                              height: 54,
-                              borderRadius: 27),
+                              width: 46,
+                              height: 46,
+                              borderRadius: 23),
                           const SizedBox(width: 12),
                           Expanded(
                             child: InkWell(
@@ -745,24 +748,46 @@ class _OverviewState extends State<_Overview> {
               );
             }
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: snapshot.data!.entries
                     .map((entry) => Expanded(
-                          child: InkWell(
-                            onTap:
-                                entry.key == 'Followers' ? showFollowers : null,
-                            borderRadius: BorderRadius.circular(12),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Column(
-                                children: [
-                                  Text('${entry.value}',
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: InkWell(
+                              onTap: entry.key == 'Followers'
+                                  ? showFollowers
+                                  : null,
+                              borderRadius: AppRadii.cardBorder,
+                              child: Container(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.surface,
+                                  borderRadius: AppRadii.cardBorder,
+                                  border: Border.all(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .outlineVariant,
+                                  ),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      '${entry.value}',
                                       style: Theme.of(context)
                                           .textTheme
-                                          .titleLarge),
-                                  Text(entry.key),
-                                ],
+                                          .titleLarge
+                                          ?.copyWith(color: AppColors.primary),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      entry.key,
+                                      style:
+                                          Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),

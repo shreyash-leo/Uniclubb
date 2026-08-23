@@ -479,7 +479,7 @@ class _SearchResults extends StatelessWidget {
               url: row['image_url'] as String?,
               width: 52,
               height: 52,
-              borderRadius: 14,
+              borderRadius: row['kind'] == 'event' ? 10 : 26,
             ),
             title: Text('${row['title']}'),
             subtitle: Text('${row['kind']} · ${row['subtitle'] ?? ''}'),
@@ -560,7 +560,7 @@ class _DiscoverLanding extends StatelessWidget {
               )
             else
               ...clubs.map((club) => Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: Card(
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
@@ -589,7 +589,7 @@ class _DiscoverLanding extends StatelessWidget {
                                     url: club['logo_url'] as String?,
                                     width: 58,
                                     height: 58,
-                                    borderRadius: 16,
+                                    borderRadius: 29,
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(

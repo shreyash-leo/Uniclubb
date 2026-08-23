@@ -109,7 +109,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         height: 68,
                         decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: const Icon(Icons.hub_outlined, size: 36),
                       ),

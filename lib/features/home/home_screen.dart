@@ -7,6 +7,8 @@ import '../../core/supabase/uniclub_repository.dart';
 import '../../shared/event_post_card.dart';
 import '../../shared/notification_action.dart';
 import '../../shared/widgets.dart';
+import '../../ui/app_colors.dart';
+import '../../ui/design_tokens.dart';
 import '../club/clubs_hub_screen.dart';
 import '../event/event_detail_screen.dart';
 
@@ -27,7 +29,13 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('UniClub'),
+            Text(
+              'UniClub',
+              style: TextStyle(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             Text(
               'Your campus feed',
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
@@ -188,30 +196,45 @@ class _HomeFeedState extends State<_HomeFeed> {
           onRefresh: refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
+            padding: const EdgeInsets.fromLTRB(0, 16, 0, 104),
             children: [
               const _StoryStrip(),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               if (feed.isEmpty)
-                _HomeEventFallback(repo: widget.repo)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _HomeEventFallback(repo: widget.repo),
+                )
               else
                 ...feed.map((entry) {
                   if (entry.isEvent) {
-                    return EventPostCard(
-                      event: entry.value,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => EventDetailScreen(event: entry.value),
+                    return Column(
+                      children: [
+                        EventPostCard(
+                          event: entry.value,
+                          continuous: true,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  EventDetailScreen(event: entry.value),
+                            ),
+                          ),
                         ),
-                      ),
+                        const _FeedSeparator(),
+                      ],
                     );
                   }
-                  return _PostCard(
-                    post: entry.value,
-                    currentUserId: widget.repo.userId,
-                    onLike: () => toggleLike(entry.value),
-                    onComment: () => comment(entry.value),
+                  return Column(
+                    children: [
+                      _PostCard(
+                        post: entry.value,
+                        currentUserId: widget.repo.userId,
+                        onLike: () => toggleLike(entry.value),
+                        onComment: () => comment(entry.value),
+                      ),
+                      const _FeedSeparator(),
+                    ],
                   );
                 }),
             ],
@@ -273,7 +296,7 @@ class _HomeEventFallback extends StatelessWidget {
                         url: club['logo_url'] as String?,
                         width: 52,
                         height: 52,
-                        borderRadius: 15,
+                        borderRadius: 26,
                       ),
                       title: Text('${club['name']}'),
                       subtitle: Text(
@@ -346,26 +369,23 @@ class _PostCard extends StatelessWidget {
         post['post_likes'] as List? ?? const []);
     final comments = (post['post_comments'] as List?)?.length ?? 0;
     final liked = likes.any((row) => row['user_id'] == currentUserId);
-    final media = post['media'] as List? ?? const [];
-    final firstMedia = media.isEmpty
-        ? null
-        : Map<String, dynamic>.from(media.first as Map? ?? const {});
-    final mediaUrl =
-        firstMedia?['url'] as String? ?? firstMedia?['media_url'] as String?;
+    final media = List<Map<String, dynamic>>.from(
+      (post['media'] as List? ?? const []).whereType<Map>(),
+    );
     final source =
         '${post['feed_source']}' == 'following' ? 'Following' : 'Trending';
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      clipBehavior: Clip.antiAlias,
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ListTile(
+            contentPadding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
             leading: NetworkPicture(
               url: (club['logo_url'] ?? profile['avatar_url']) as String?,
-              width: 44,
-              height: 44,
-              borderRadius: 22,
+              width: 36,
+              height: 36,
+              borderRadius: 18,
             ),
             title: Text('${club['name'] ?? profile['full_name'] ?? 'Campus'}'),
             subtitle: Text(
@@ -374,23 +394,14 @@ class _PostCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (mediaUrl != null)
-            AspectRatio(
-              aspectRatio: 4 / 5,
-              child: NetworkPicture(
-                url: mediaUrl,
-                width: double.infinity,
-                height: double.infinity,
-                borderRadius: 0,
-              ),
-            ),
+          if (media.isNotEmpty) _PostMediaGallery(media: media),
           if ('${post['body'] ?? ''}'.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
               child: Text('${post['body']}'),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
             child: Row(
               children: [
                 IconButton(
@@ -426,6 +437,84 @@ class _PostCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PostMediaGallery extends StatefulWidget {
+  const _PostMediaGallery({required this.media});
+
+  final List<Map<String, dynamic>> media;
+
+  @override
+  State<_PostMediaGallery> createState() => _PostMediaGalleryState();
+}
+
+class _PostMediaGalleryState extends State<_PostMediaGallery> {
+  int current = 0;
+
+  String? mediaUrl(Map<String, dynamic> item) =>
+      item['url'] as String? ?? item['media_url'] as String?;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = widget.media
+        .where((item) => (mediaUrl(item) ?? '').isNotEmpty)
+        .toList(growable: false);
+    if (pages.isEmpty) return const SizedBox.shrink();
+
+    return AspectRatio(
+      aspectRatio: 4 / 5,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: PageView.builder(
+                itemCount: pages.length,
+                onPageChanged: (value) => setState(() => current = value),
+                itemBuilder: (context, index) => NetworkPicture(
+                  url: mediaUrl(pages[index]),
+                  width: double.infinity,
+                  height: double.infinity,
+                  fit: BoxFit.contain,
+                  borderRadius: 0,
+                ),
+              ),
+            ),
+          ),
+          if (pages.length > 1)
+            Positioned(
+              top: 12,
+              right: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: .68),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  '${current + 1}/${pages.length}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeedSeparator extends StatelessWidget {
+  const _FeedSeparator();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 8,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+      );
 }
 
 class _StoryData {
@@ -583,7 +672,7 @@ class _StoryStripState extends State<_StoryStrip> {
                     filled: true,
                     fillColor: Colors.white.withValues(alpha: .14),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(10),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -670,26 +759,45 @@ class _StoryStripState extends State<_StoryStrip> {
           return const SizedBox.shrink();
         }
         return SizedBox(
-          height: 104,
+          height: 100,
           child: ListView(
             scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 0, 4, 0),
             children: [
               if (data.eligibleClubs.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(right: 12),
                   child: InkWell(
                     onTap: () => create(data.eligibleClubs),
-                    borderRadius: BorderRadius.circular(40),
-                    child: const SizedBox(
-                      width: 70,
+                    borderRadius: BorderRadius.circular(AppSizes.storyAvatar),
+                    child: SizedBox(
+                      width: 72,
                       child: Column(
                         children: [
-                          CircleAvatar(
-                            radius: 30,
-                            child: Icon(Icons.add_a_photo_outlined),
+                          Container(
+                            width: 64,
+                            height: 64,
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant,
+                                width: 2,
+                              ),
+                            ),
+                            child: CircleAvatar(
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .primaryContainer,
+                              foregroundColor:
+                                  Theme.of(context).colorScheme.primary,
+                              child: const Icon(Icons.add_rounded, size: 28),
+                            ),
                           ),
-                          SizedBox(height: 5),
-                          Text('Add story',
+                          const SizedBox(height: 6),
+                          const Text('Add story',
                               maxLines: 1, style: TextStyle(fontSize: 11)),
                         ],
                       ),
@@ -703,13 +811,15 @@ class _StoryStripState extends State<_StoryStrip> {
                   padding: const EdgeInsets.only(right: 12),
                   child: InkWell(
                     onTap: () => view(stories),
-                    borderRadius: BorderRadius.circular(40),
+                    borderRadius: BorderRadius.circular(AppSizes.storyAvatar),
                     child: SizedBox(
-                      width: 70,
+                      width: 72,
                       child: Column(
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(2.5),
+                            width: 64,
+                            height: 64,
+                            padding: const EdgeInsets.all(3),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
@@ -719,12 +829,12 @@ class _StoryStripState extends State<_StoryStrip> {
                             ),
                             child: NetworkPicture(
                               url: story['media_url'] as String?,
-                              width: 56,
-                              height: 56,
-                              borderRadius: 28,
+                              width: 58,
+                              height: 58,
+                              borderRadius: 29,
                             ),
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 6),
                           Text(
                             '${club['name'] ?? 'Story'}',
                             maxLines: 1,

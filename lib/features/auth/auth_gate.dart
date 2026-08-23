@@ -19,6 +19,45 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> {
   int profileRevision = 0;
+  String? profileSessionToken;
+  Future<Map<String, dynamic>?>? profileFuture;
+
+  Future<Map<String, dynamic>?> profileFor(Session session) {
+    if (profileFuture == null || profileSessionToken != session.accessToken) {
+      profileSessionToken = session.accessToken;
+      profileFuture = _loadProfileWithSessionRecovery();
+    }
+    return profileFuture!;
+  }
+
+  Future<Map<String, dynamic>?> _loadProfileWithSessionRecovery() async {
+    final repo = UniClubRepository();
+    try {
+      return await repo.profile();
+    } catch (error) {
+      if (!_isJwtIssuedInFuture(error)) rethrow;
+
+      // Auth and PostgREST can briefly disagree on time after a session is
+      // restored. Let the original token become valid before replacing it.
+      await Future<void>.delayed(const Duration(seconds: 2));
+      try {
+        return await repo.profile();
+      } catch (retryError) {
+        if (!_isJwtIssuedInFuture(retryError)) rethrow;
+      }
+
+      await Supabase.instance.client.auth.refreshSession();
+      await Future<void>.delayed(const Duration(seconds: 2));
+      return repo.profile();
+    }
+  }
+
+  void retryProfile() {
+    setState(() {
+      profileSessionToken = null;
+      profileFuture = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,14 +73,17 @@ class _AuthGateState extends State<AuthGate> {
           return const ChangePasswordScreen(recovery: true);
         }
         return FutureBuilder<Map<String, dynamic>?>(
-          future: UniClubRepository().profile(),
+          future: profileFor(session),
           builder: (context, profileSnapshot) {
             if (profileSnapshot.connectionState == ConnectionState.waiting) {
               return const Scaffold(
                   body: Center(child: CircularProgressIndicator()));
             }
             if (profileSnapshot.hasError) {
-              return _ProfileLoadError(error: profileSnapshot.error!);
+              return _ProfileLoadError(
+                error: profileSnapshot.error!,
+                onRetry: retryProfile,
+              );
             }
             final profile = profileSnapshot.data;
             final state = profile?['account_state'] as String? ?? 'active';
@@ -122,7 +164,7 @@ class _AppVersionGate extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: Padding(
-                padding: const EdgeInsets.all(28),
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -154,8 +196,9 @@ class _AppVersionGate extends StatelessWidget {
 }
 
 class _ProfileLoadError extends StatelessWidget {
-  const _ProfileLoadError({required this.error});
+  const _ProfileLoadError({required this.error, this.onRetry});
   final Object error;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -166,15 +209,42 @@ class _ProfileLoadError extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.sync_problem_outlined, size: 48),
+              Icon(
+                _isJwtIssuedInFuture(error)
+                    ? Icons.schedule_outlined
+                    : Icons.sync_problem_outlined,
+                size: 40,
+              ),
               const SizedBox(height: 12),
-              const Text('Unable to load your account'),
+              Text(
+                'Unable to load your account',
+                style: Theme.of(context).textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 8),
-              Text('$error', textAlign: TextAlign.center),
+              Text(
+                _isJwtIssuedInFuture(error)
+                    ? 'Your secure session is temporarily out of sync. Make sure Date & Time is set automatically, then try again.'
+                    : 'Check your connection and try again. You can sign out if the problem continues.',
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: () => Supabase.instance.client.auth.signOut(),
-                child: const Text('Sign out'),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (onRetry != null)
+                    FilledButton.icon(
+                      onPressed: onRetry,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Try again'),
+                    ),
+                  OutlinedButton(
+                    onPressed: () => Supabase.instance.client.auth.signOut(),
+                    child: const Text('Sign out'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -182,6 +252,15 @@ class _ProfileLoadError extends StatelessWidget {
       ),
     );
   }
+}
+
+bool _isJwtIssuedInFuture(Object error) {
+  if (error is PostgrestException) {
+    return error.code == 'PGRST303' &&
+        error.message.toLowerCase().contains('jwt issued at future');
+  }
+  final value = error.toString().toLowerCase();
+  return value.contains('pgrst303') && value.contains('jwt issued at future');
 }
 
 class SuspendedAccountScreen extends StatelessWidget {
@@ -196,7 +275,7 @@ class SuspendedAccountScreen extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: Padding(
-            padding: const EdgeInsets.all(28),
+            padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

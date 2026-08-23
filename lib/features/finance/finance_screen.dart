@@ -3,11 +3,19 @@ import 'dart:convert';
 import 'package:csv/csv.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/supabase/uniclub_repository.dart';
 import '../../shared/widgets.dart';
+import '../../ui/app_colors.dart';
+
+String _money(num value) => NumberFormat.currency(
+      locale: 'en_IN',
+      symbol: '₹',
+      decimalDigits: value % 1 == 0 ? 0 : 2,
+    ).format(value);
 
 class FinanceScreen extends StatefulWidget {
   const FinanceScreen({
@@ -301,7 +309,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
               ],
             ),
             const SizedBox(height: 18),
-            Text('₹${(row['amount'] as num).toStringAsFixed(2)}',
+            Text(_money(row['amount'] as num),
                 style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 8),
             Text('Submitted ${formatDate(row['created_at'])}'),
@@ -460,7 +468,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                         onTap: () => showExpense(row),
                         title: Text('${row['title']}'),
                         subtitle: Text(
-                            '₹${row['amount']} · ${(row['events'] as Map?)?['title'] ?? 'General'}\n${formatDate(row['created_at'])}'),
+                            '${_money(row['amount'] as num)} · ${(row['events'] as Map?)?['title'] ?? 'General'}\n${formatDate(row['created_at'])}'),
                         isThreeLine: true,
                         trailing: StatusChip('${row['status']}'),
                       ),
@@ -486,7 +494,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
             ),
             const SizedBox(height: 12),
             Card(
-              color: Theme.of(context).colorScheme.primaryContainer,
+              color: AppColors.primaryLight,
               child: Padding(
                 padding: const EdgeInsets.all(18),
                 child: Column(
@@ -494,10 +502,10 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   children: [
                     const Text('Submitted expenses'),
                     const SizedBox(height: 8),
-                    Text('₹${total.toStringAsFixed(2)}',
+                    Text(_money(total),
                         style: Theme.of(context).textTheme.headlineMedium),
                     Text(
-                        'Approved ₹${approved.toStringAsFixed(2)} · Pending ₹${pending.toStringAsFixed(2)}'),
+                        'Approved ${_money(approved)} · Pending ${_money(pending)}'),
                   ],
                 ),
               ),
@@ -546,7 +554,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                             LinearProgressIndicator(value: progress),
                             const SizedBox(height: 8),
                             Text(
-                                'Spent ₹${spent.toStringAsFixed(2)} · Remaining ₹${(allocated - spent).clamp(0, double.infinity).toStringAsFixed(2)}'),
+                                'Spent ${_money(spent)} · Remaining ${_money((allocated - spent).clamp(0, double.infinity))}'),
                           ],
                         ),
                       ),
@@ -582,8 +590,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
                             style: Theme.of(context).textTheme.titleMedium),
                         const SizedBox(height: 5),
                         Text(
-                          'Approved ₹${eventApproved.toStringAsFixed(2)} · '
-                          'Pending ₹${eventPending.toStringAsFixed(2)} · '
+                          'Approved ${_money(eventApproved)} · '
+                          'Pending ${_money(eventPending)} · '
                           '${entry.value.length} expense${entry.value.length == 1 ? '' : 's'}',
                         ),
                       ],
@@ -603,7 +611,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                       onTap: () => showExpense(row),
                       title: Text('${row['title']}'),
                       subtitle: Text(
-                          '₹${row['amount']} · ${(row['events'] as Map?)?['title'] ?? 'General'}\n${formatDate(row['created_at'])}'),
+                          '${_money(row['amount'] as num)} · ${(row['events'] as Map?)?['title'] ?? 'General'}\n${formatDate(row['created_at'])}'),
                       isThreeLine: true,
                       trailing: widget.canApprove && row['status'] == 'pending'
                           ? PopupMenuButton<String>(

@@ -7,6 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/supabase/uniclub_repository.dart';
 import '../../shared/notification_action.dart';
 import '../../shared/widgets.dart';
+import '../../ui/app_colors.dart';
+import '../../ui/design_tokens.dart';
 import '../event/event_detail_screen.dart';
 import '../search/global_search_screen.dart';
 import 'club_dashboard_screen.dart';
@@ -31,9 +33,9 @@ class _ClubsHubScreenState extends State<ClubsHubScreen> {
           actions: const [NotificationAction()],
           bottom: const TabBar(
             tabs: [
-              Tab(height: 40, text: 'Discover'),
-              Tab(height: 40, text: 'My clubs'),
-              Tab(height: 40, text: 'Leaderboard'),
+              Tab(height: 44, text: 'Discover'),
+              Tab(height: 44, text: 'My clubs'),
+              Tab(height: 44, text: 'Leaderboard'),
             ],
           ),
         ),
@@ -105,11 +107,14 @@ class _MyClubs extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    NetworkPicture(
-                      url: club['logo_url'] as String?,
-                      width: 88,
-                      height: 88,
-                      borderRadius: 0,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 2, 12),
+                      child: NetworkPicture(
+                        url: club['logo_url'] as String?,
+                        width: 64,
+                        height: 64,
+                        borderRadius: 32,
+                      ),
                     ),
                     Expanded(
                       child: Padding(
@@ -194,18 +199,27 @@ class _Leaderboard extends StatelessWidget {
                       padding: EdgeInsets.fromLTRB(
                           8, rank == 1 ? 18 : 12, 8, rank == 1 ? 18 : 12),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(18),
+                        color: rank == 1
+                            ? AppColors.primaryLight
+                            : Theme.of(context).colorScheme.surface,
+                        borderRadius: AppRadii.cardBorder,
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                       ),
                       child: Column(
                         children: [
-                          Text(
-                              rank == 1
-                                  ? '🏆'
-                                  : rank == 2
-                                      ? '🥈'
-                                      : '🥉',
-                              style: const TextStyle(fontSize: 24)),
+                          Icon(
+                            rank == 1
+                                ? Icons.emoji_events_rounded
+                                : Icons.workspace_premium_outlined,
+                            size: 24,
+                            color: rank == 1
+                                ? AppColors.primary
+                                : rank == 2
+                                    ? const Color(0xFF8C8C92)
+                                    : const Color(0xFFA66A3F),
+                          ),
                           const SizedBox(height: 6),
                           NetworkPicture(
                             url: club['logo_url'] as String?,
@@ -452,90 +466,166 @@ class _ClubDiscoverDetailScreenState extends State<ClubDiscoverDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
         children: [
-          NetworkPicture(
-            url: club['banner_url'] as String?,
-            height: 210,
-            width: double.infinity,
-          ),
-          Transform.translate(
-            offset: const Offset(16, -32),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: NetworkPicture(
-                url: club['logo_url'] as String?,
-                width: 84,
-                height: 84,
-                borderRadius: 24,
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.topCenter,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 46),
+                child: NetworkPicture(
+                  url: club['banner_url'] as String?,
+                  height: 190,
+                  width: double.infinity,
+                  borderRadius: 14,
+                ),
               ),
-            ),
+              Positioned(
+                bottom: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: NetworkPicture(
+                    url: club['logo_url'] as String?,
+                    width: 88,
+                    height: 88,
+                    borderRadius: 44,
+                  ),
+                ),
+              ),
+            ],
           ),
-          Text('${club['name']}',
-              style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 12),
+          Text(
+            '${club['name']}',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
           if ('${club['tagline'] ?? ''}'.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               '${club['tagline']}',
+              textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge,
             ),
           ],
-          const SizedBox(height: 6),
-          Text(
-              '${club['category']} · ${club['club_type'] ?? 'Student club'} · ${club['location'] ?? ''}'),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              StatusChip('${club['category']}'),
+              Text('${club['club_type'] ?? 'Student club'}'),
+              if ('${club['location'] ?? ''}'.isNotEmpty)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.location_on_outlined, size: 16),
+                    const SizedBox(width: 3),
+                    Text('${club['location']}'),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
           FutureBuilder<Map<String, dynamic>>(
             future: counts,
             builder: (context, snapshot) {
               final values = snapshot.data ?? const <String, dynamic>{};
-              return Row(
-                children: [
-                  _ClubStat(
-                      value: (values['members'] as num?)?.toInt(),
-                      label: 'Members'),
-                  const SizedBox(width: 28),
-                  _ClubStat(
-                      value: (values['followers'] as num?)?.toInt(),
-                      label: 'Followers',
-                      onTap: showFollowers),
-                  const SizedBox(width: 28),
-                  _ClubStat(
-                      value: (values['events'] as num?)?.toInt(),
-                      label: 'Events'),
-                ],
+              return Container(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                  borderRadius: AppRadii.cardBorder,
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _ClubStat(
+                        value: (values['members'] as num?)?.toInt(),
+                        label: 'Members',
+                      ),
+                    ),
+                    const SizedBox(height: 40, child: VerticalDivider()),
+                    Expanded(
+                      child: _ClubStat(
+                        value: (values['followers'] as num?)?.toInt(),
+                        label: 'Followers',
+                        onTap: showFollowers,
+                      ),
+                    ),
+                    const SizedBox(height: 40, child: VerticalDivider()),
+                    Expanded(
+                      child: _ClubStat(
+                        value: (values['events'] as num?)?.toInt(),
+                        label: 'Events',
+                      ),
+                    ),
+                  ],
+                ),
               );
             },
           ),
-          const SizedBox(height: 16),
-          Text('${club['description'] ?? ''}'),
+          if ('${club['description'] ?? ''}'.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Text(
+              '${club['description']}',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    height: 1.45,
+                  ),
+            ),
+          ],
           const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: working ? null : () => act(true),
-                  icon:
-                      Icon(following ? Icons.favorite : Icons.favorite_border),
-                  label: Text(following ? 'Following' : 'Follow'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: working || membershipStatus == 'active'
-                      ? null
-                      : membershipStatus == 'pending' ||
-                              membershipStatus == 'waitlisted'
-                          ? null
-                          : () => act(false),
-                  icon: const Icon(Icons.group_add_outlined),
-                  label: Text(switch (membershipStatus) {
-                    'active' => 'Member',
-                    'pending' => 'Request pending',
-                    'waitlisted' => 'Waitlisted',
-                    _ => 'Request to join',
-                  }),
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final followButton = OutlinedButton.icon(
+                onPressed: working ? null : () => act(true),
+                icon: Icon(following ? Icons.favorite : Icons.favorite_border),
+                label: Text(following ? 'Following' : 'Follow'),
+              );
+              final joinButton = FilledButton.icon(
+                onPressed: working || membershipStatus == 'active'
+                    ? null
+                    : membershipStatus == 'pending' ||
+                            membershipStatus == 'waitlisted'
+                        ? null
+                        : () => act(false),
+                icon: const Icon(Icons.group_add_outlined),
+                label: Text(switch (membershipStatus) {
+                  'active' => 'Member',
+                  'pending' => 'Request pending',
+                  'waitlisted' => 'Waitlisted',
+                  _ => 'Request to join',
+                }),
+              );
+              if (constraints.maxWidth < 350) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    followButton,
+                    const SizedBox(height: 10),
+                    joinButton,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: followButton),
+                  const SizedBox(width: 10),
+                  Expanded(child: joinButton),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 28),
           FutureBuilder<_ClubPublicData>(
@@ -567,6 +657,7 @@ class _ClubDiscoverDetailScreenState extends State<ClubDiscoverDetailScreen> {
                         crossAxisCount: 3,
                         crossAxisSpacing: 3,
                         mainAxisSpacing: 3,
+                        childAspectRatio: 4 / 5,
                       ),
                       itemCount: data.events.length,
                       itemBuilder: (context, index) {
@@ -582,6 +673,7 @@ class _ClubDiscoverDetailScreenState extends State<ClubDiscoverDetailScreen> {
                             url: event['flyer_url'] as String?,
                             width: double.infinity,
                             height: double.infinity,
+                            fit: BoxFit.contain,
                             borderRadius: 4,
                           ),
                         );
@@ -632,11 +724,16 @@ class _ClubStat extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(4),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(value == null ? '—' : '$value',
-                  style: Theme.of(context).textTheme.titleLarge),
-              Text(label, style: Theme.of(context).textTheme.bodySmall),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      )),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ),
@@ -797,12 +894,12 @@ class _CreateClubScreenState extends State<CreateClubScreen> {
                     decoration: BoxDecoration(
                       color:
                           Theme.of(context).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: AppRadii.cardBorder,
                     ),
                     child: logoPreview == null
                         ? const Icon(Icons.add_a_photo_outlined)
                         : ClipRRect(
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: AppRadii.cardBorder,
                             child:
                                 Image.memory(logoPreview!, fit: BoxFit.cover),
                           ),

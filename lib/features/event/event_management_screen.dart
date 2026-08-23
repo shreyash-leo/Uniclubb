@@ -962,9 +962,9 @@ class _AttendanceAdminScreenState extends State<AttendanceAdminScreen> {
           title: const Text('Attendance'),
           bottom: const TabBar(
             tabs: [
-              Tab(height: 40, text: 'QR scanner'),
-              Tab(height: 40, text: 'Manual'),
-              Tab(height: 40, text: 'Analytics'),
+              Tab(height: 44, text: 'QR scanner'),
+              Tab(height: 44, text: 'Manual'),
+              Tab(height: 44, text: 'Analytics'),
             ],
           ),
         ),

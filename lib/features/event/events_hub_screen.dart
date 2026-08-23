@@ -19,9 +19,9 @@ class EventsHubScreen extends StatelessWidget {
           actions: const [NotificationAction()],
           bottom: const TabBar(
             tabs: [
-              Tab(height: 40, text: 'Upcoming'),
-              Tab(height: 40, text: 'Hackathons'),
-              Tab(height: 40, text: 'Joined'),
+              Tab(height: 44, text: 'Upcoming'),
+              Tab(height: 44, text: 'Hackathons'),
+              Tab(height: 44, text: 'Joined'),
             ],
           ),
         ),

@@ -143,8 +143,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
       isScrollable: true,
       tabAlignment: TabAlignment.start,
       tabs: const [
-        Tab(height: 40, text: 'Direct'),
-        Tab(height: 40, text: 'Club chats'),
+        Tab(height: 44, text: 'Direct'),
+        Tab(height: 44, text: 'Club chats'),
       ],
     );
     final controls = Padding(

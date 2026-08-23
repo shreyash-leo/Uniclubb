@@ -9,6 +9,7 @@ import '../../core/utils/validators.dart';
 import '../../shared/event_post_card.dart';
 import '../../shared/notification_action.dart';
 import '../../shared/widgets.dart';
+import '../../ui/app_colors.dart';
 import '../auth/account_security_screen.dart';
 import '../event/event_detail_screen.dart';
 import '../notifications/notification_center.dart';
@@ -139,11 +140,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             isScrollable: true,
                             tabAlignment: TabAlignment.start,
                             tabs: [
-                              Tab(height: 40, text: 'Posts'),
-                              Tab(height: 40, text: 'Events'),
-                              Tab(height: 40, text: 'About'),
-                              Tab(height: 40, text: 'Clubs'),
-                              Tab(height: 40, text: 'Badges'),
+                              Tab(height: 44, text: 'Posts'),
+                              Tab(height: 44, text: 'Events'),
+                              Tab(height: 44, text: 'About'),
+                              Tab(height: 44, text: 'Clubs'),
+                              Tab(height: 44, text: 'Badges'),
                             ],
                           ),
                         ),
@@ -203,7 +204,7 @@ class _ProfileHeader extends StatelessWidget {
           width: double.infinity,
           child: '${profile['cover_url'] ?? ''}'.isEmpty
               ? ColoredBox(
-                  color: theme.colorScheme.primaryContainer,
+                  color: theme.colorScheme.surface,
                   child: Align(
                     alignment: Alignment.bottomRight,
                     child: Padding(
@@ -211,7 +212,7 @@ class _ProfileHeader extends StatelessWidget {
                       child: Icon(
                         Icons.hub_outlined,
                         size: 46,
-                        color: theme.colorScheme.primary.withValues(alpha: .3),
+                        color: AppColors.primary.withValues(alpha: .18),
                       ),
                     ),
                   ),
@@ -370,10 +371,10 @@ class _ProfileTabsDelegate extends SliverPersistentHeaderDelegate {
   final Widget child;
 
   @override
-  double get minExtent => 56;
+  double get minExtent => 60;
 
   @override
-  double get maxExtent => 56;
+  double get maxExtent => 60;
 
   @override
   Widget build(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../ui/app_colors.dart';
+import '../ui/design_tokens.dart';
 
 String formatDate(dynamic value, {bool time = true}) {
   final parsed =
@@ -46,10 +47,10 @@ class SkeletonList extends StatelessWidget {
         itemCount: count,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (_, __) => Container(
-          height: 82,
+          height: 72,
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(18),
+            color: AppColors.disabled,
+            borderRadius: AppRadii.cardBorder,
           ),
         ),
       );
@@ -62,7 +63,7 @@ class NetworkPicture extends StatelessWidget {
     this.width,
     this.height,
     this.fit = BoxFit.cover,
-    this.borderRadius = 16,
+    this.borderRadius = AppRadii.card,
   });
 
   final String? url;
@@ -117,8 +118,8 @@ class EmptyState extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon,
-              size: 56, color: Theme.of(context).colorScheme.onSurfaceVariant),
-          const SizedBox(height: 14),
+              size: 40, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          const SizedBox(height: 12),
           Text(title,
               style: Theme.of(context).textTheme.titleMedium,
               textAlign: TextAlign.center),
@@ -152,10 +153,10 @@ class AsyncErrorState extends StatelessWidget {
         children: [
           Icon(
             Icons.cloud_off_outlined,
-            size: 56,
+            size: 40,
             color: Theme.of(context).colorScheme.error,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Text(
             title,
             style: Theme.of(context).textTheme.titleMedium,
@@ -190,13 +191,13 @@ class _AdaptiveStateLayout extends StatelessWidget {
         builder: (context, constraints) {
           if (!constraints.hasBoundedHeight) {
             return Padding(
-              padding: const EdgeInsets.all(32),
+              padding: const EdgeInsets.all(24),
               child: Center(child: child),
             );
           }
 
           final compact = constraints.maxHeight < 180;
-          final verticalPadding = compact ? 8.0 : 32.0;
+          final verticalPadding = compact ? 8.0 : 24.0;
           final minimumHeight = constraints.maxHeight > verticalPadding * 2
               ? constraints.maxHeight - verticalPadding * 2
               : 0.0;
@@ -206,7 +207,7 @@ class _AdaptiveStateLayout extends StatelessWidget {
                 ? const ClampingScrollPhysics()
                 : const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.symmetric(
-              horizontal: 32,
+              horizontal: 24,
               vertical: verticalPadding,
             ),
             child: ConstrainedBox(
@@ -249,12 +250,29 @@ class StatusChip extends StatelessWidget {
       'waitlisted' || 'pending' => AppColors.warning,
       _ => AppColors.primary,
     };
+    final background = switch (normalized) {
+      'approved' ||
+      'active' ||
+      'paid' ||
+      'completed' =>
+        AppColors.successSurface,
+      'rejected' ||
+      'suspended' ||
+      'cancelled' ||
+      'failed' =>
+        AppColors.primaryLight,
+      _ => color.withValues(alpha: .12),
+    };
     return Chip(
       visualDensity: VisualDensity.compact,
-      backgroundColor: color.withValues(alpha: .12),
+      backgroundColor: background,
       side: BorderSide.none,
       label: Text(value.replaceAll('_', ' '),
-          style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+          style: TextStyle(
+            color: color,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          )),
     );
   }
 }

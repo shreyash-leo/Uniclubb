@@ -13,16 +13,14 @@ void main() {
     expect(theme.colorScheme.onSurfaceVariant, AppColors.textSecondary);
   });
 
-  test('tab selection has pill geometry without square press overlay', () {
+  test('tabs use the compact red underline system', () {
     final tabs = AppTheme.light.tabBarTheme;
 
-    expect(tabs.indicator, isA<ShapeDecoration>());
-    final decoration = tabs.indicator! as ShapeDecoration;
-    expect(decoration.shape, isA<StadiumBorder>());
-    expect(
-      tabs.overlayColor?.resolve({WidgetState.pressed}),
-      Colors.transparent,
-    );
+    expect(tabs.indicator, isA<UnderlineTabIndicator>());
+    final decoration = tabs.indicator! as UnderlineTabIndicator;
+    expect(decoration.borderSide.color, AppColors.primary);
+    expect(decoration.borderSide.width, 2);
+    expect(tabs.labelColor, AppColors.primary);
     expect(tabs.splashFactory, NoSplash.splashFactory);
   });
 
@@ -30,11 +28,17 @@ void main() {
     final theme = AppTheme.light;
     final button = theme.filledButtonTheme.style;
 
-    expect(button?.minimumSize?.resolve({}), const Size(64, 52));
-    expect(theme.navigationBarTheme.height, 72);
+    expect(button?.minimumSize?.resolve({}), const Size(64, 44));
+    expect(theme.navigationBarTheme.height, 64);
+    expect(theme.navigationBarTheme.indicatorColor, Colors.transparent);
     expect(
       theme.navigationBarTheme.labelBehavior,
-      NavigationDestinationLabelBehavior.onlyShowSelected,
+      NavigationDestinationLabelBehavior.alwaysShow,
     );
+  });
+
+  test('theme uses the bundled Hanken Grotesk family', () {
+    expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, 'HankenGrotesk');
+    expect(AppTheme.light.cardTheme.shape, isA<RoundedRectangleBorder>());
   });
 }

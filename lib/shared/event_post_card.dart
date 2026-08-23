@@ -62,6 +62,7 @@ class EventPostCard extends StatefulWidget {
     this.status,
     this.headerTrailing,
     this.onSaveChanged,
+    this.continuous = false,
   });
 
   final Map<String, dynamic> event;
@@ -69,6 +70,7 @@ class EventPostCard extends StatefulWidget {
   final String? status;
   final Widget? headerTrailing;
   final VoidCallback? onSaveChanged;
+  final bool continuous;
 
   @override
   State<EventPostCard> createState() => _EventPostCardState();
@@ -120,140 +122,149 @@ class _EventPostCardState extends State<EventPostCard> {
     final type = '${event['event_type'] ?? 'event'}';
     final venue = '${event['venue_name'] ?? 'Venue to be announced'}';
     final eventId = '${event['id'] ?? ''}';
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: widget.onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ListTile(
-              leading: NetworkPicture(
-                url: club['logo_url'] as String?,
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-              ),
-              title: Text('${club['name'] ?? 'Campus'}'),
-              subtitle: Text(
-                '${_label(type)} · ${formatDate(event['starts_at'])}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: widget.headerTrailing ??
-                  (widget.status == null ? null : StatusChip(widget.status!)),
+    final content = InkWell(
+      onTap: widget.onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            leading: NetworkPicture(
+              url: club['logo_url'] as String?,
+              width: 36,
+              height: 36,
+              borderRadius: 18,
             ),
-            AspectRatio(
-              aspectRatio: 4 / 3,
+            title: Text('${club['name'] ?? 'Campus'}'),
+            subtitle: Text(
+              '${_label(type)} · ${formatDate(event['starts_at'])}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: widget.headerTrailing ??
+                (widget.status == null ? null : StatusChip(widget.status!)),
+          ),
+          AspectRatio(
+            aspectRatio: widget.continuous ? 4 / 5 : 4 / 3,
+            child: ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               child: NetworkPicture(
                 url: event['flyer_url'] as String?,
                 width: double.infinity,
                 height: double.infinity,
+                fit: widget.continuous ? BoxFit.contain : BoxFit.cover,
                 borderRadius: 0,
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${event['title'] ?? _label(type)}',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${event['title'] ?? _label(type)}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(Icons.schedule_outlined, size: 16),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(formatDate(event['starts_at']))),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(Icons.location_on_outlined, size: 16),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        venue,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                if (event['capacity'] != null || event['is_paid'] != null) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 8,
                     children: [
-                      const Icon(Icons.schedule_outlined, size: 17),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text(formatDate(event['starts_at']))),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Row(
-                    children: [
-                      const Icon(Icons.location_on_outlined, size: 17),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          venue,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      if (event['capacity'] != null)
+                        _EventMeta(
+                          icon: Icons.groups_outlined,
+                          text: '${event['capacity']} seats',
                         ),
+                      _EventMeta(
+                        icon: event['is_paid'] == true
+                            ? Icons.confirmation_number_outlined
+                            : Icons.check_circle_outline,
+                        text: event['is_paid'] == true ? 'Paid' : 'Free',
                       ),
                     ],
                   ),
-                  if (event['capacity'] != null ||
-                      event['is_paid'] != null) ...[
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 8,
-                      children: [
-                        if (event['capacity'] != null)
-                          _EventMeta(
-                            icon: Icons.groups_outlined,
-                            text: '${event['capacity']} seats',
-                          ),
-                        _EventMeta(
-                          icon: event['is_paid'] == true
-                              ? Icons.confirmation_number_outlined
-                              : Icons.check_circle_outline,
-                          text: event['is_paid'] == true ? 'Paid' : 'Free',
-                        ),
-                      ],
-                    ),
-                  ],
-                  if ('${event['description'] ?? ''}'.isNotEmpty) ...[
-                    const SizedBox(height: 9),
-                    Text(
-                      '${event['description']}',
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
                 ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 2, 10, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Share to chat',
-                    onPressed: share,
-                    icon: const Icon(Icons.send_outlined),
-                  ),
-                  AnimatedBuilder(
-                    animation: savedEventStore,
-                    builder: (context, _) {
-                      final saved = savedEventStore.contains(eventId);
-                      return IconButton(
-                        tooltip: saved ? 'Remove from saved' : 'Save event',
-                        onPressed: saving ? null : toggleSave,
-                        icon: saving
-                            ? const SizedBox.square(
-                                dimension: 19,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : Icon(
-                                saved ? Icons.bookmark : Icons.bookmark_border),
-                      );
-                    },
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: widget.onTap,
-                    child: const Text('View details'),
+                if ('${event['description'] ?? ''}'.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '${event['description']}',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 8, 6),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Share to chat',
+                  onPressed: share,
+                  icon: const Icon(Icons.send_outlined),
+                ),
+                AnimatedBuilder(
+                  animation: savedEventStore,
+                  builder: (context, _) {
+                    final saved = savedEventStore.contains(eventId);
+                    return IconButton(
+                      tooltip: saved ? 'Remove from saved' : 'Save event',
+                      onPressed: saving ? null : toggleSave,
+                      icon: saving
+                          ? const SizedBox.square(
+                              dimension: 19,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              saved ? Icons.bookmark : Icons.bookmark_border),
+                    );
+                  },
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: widget.onTap,
+                  child: const Text('View details'),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
+    );
+    if (widget.continuous) {
+      return Material(
+        color: Theme.of(context).colorScheme.surface,
+        child: content,
+      );
+    }
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: content,
     );
   }
 

@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/supabase/uniclub_repository.dart';
 import '../../shared/notification_action.dart';
 import '../../shared/widgets.dart';
+import '../../ui/app_colors.dart';
+import '../../ui/design_tokens.dart';
 import 'messages_screen.dart';
 
 class ClubWorkScreen extends StatelessWidget {
@@ -19,8 +21,8 @@ class ClubWorkScreen extends StatelessWidget {
           actions: const [NotificationAction()],
           bottom: const TabBar(
             tabs: [
-              Tab(height: 40, text: 'Chats'),
-              Tab(height: 40, text: 'Tasks'),
+              Tab(height: 44, text: 'Chats'),
+              Tab(height: 44, text: 'Tasks'),
             ],
           ),
         ),
@@ -187,23 +189,17 @@ class _ClubTasksViewState extends State<ClubTasksView> {
                                 _TaskCount(
                                     label: 'To do',
                                     value: todo,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .secondaryContainer),
+                                    color: const Color(0xFFF3F3F4)),
                                 const SizedBox(width: 8),
                                 _TaskCount(
                                     label: 'Active',
                                     value: active,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primaryContainer),
+                                    color: AppColors.primaryLight),
                                 const SizedBox(width: 8),
                                 _TaskCount(
                                     label: 'Done',
                                     value: completed,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .tertiaryContainer),
+                                    color: AppColors.successSurface),
                               ],
                             ),
                             const SizedBox(height: 18),
@@ -223,7 +219,7 @@ class _ClubTasksViewState extends State<ClubTasksView> {
                               canAssign(membership));
                       return Card(
                         child: Padding(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -299,7 +295,7 @@ class _TaskCount extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: AppRadii.cardBorder,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
