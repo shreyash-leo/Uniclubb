@@ -43,14 +43,17 @@ jobs:
           proc = subprocess.run(["flutter", "analyze"], text=True, capture_output=True)
           out = (proc.stdout or "") + (proc.stderr or "")
           print(out)
+          errors_or_warnings = []
           for line in out.splitlines():
               m = re.match(r"^\s*(error|warning|info)\s+[•\-]\s+(.+?)\s+[•\-]\s+(.+?):(\d+):(\d+)\s+[•\-]\s+(.+)$", line)
               if m:
                   sev, msg, path, ln, col, code = m.groups()
-                  level = "error" if sev == "error" else "warning"
-                  print(f"::{level} file={path},line={ln},col={col}::{sev}: {msg} ({code})")
+                  if sev in ("error", "warning"):
+                      errors_or_warnings.append(line.strip())
+                      level = "error" if sev == "error" else "warning"
+                      print(f"::{level} file={path},line={ln},col={col}::{sev}: {msg} ({code})")
           if proc.returncode != 0:
-              summary = " | ".join([l.strip() for l in out.splitlines() if l.strip()][:10])
+              summary = " | ".join(errors_or_warnings[:10]) if errors_or_warnings else " | ".join([l.strip() for l in out.splitlines() if l.strip()][-10:])
               print(f"::error ::flutter analyze failed: {summary}")
           sys.exit(proc.returncode)
           PY
