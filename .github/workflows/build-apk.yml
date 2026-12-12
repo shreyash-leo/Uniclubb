@@ -40,7 +40,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import re, subprocess, sys
-          proc = subprocess.run(["flutter", "analyze"], text=True, capture_output=True)
+          proc = subprocess.run(["flutter", "analyze", "--no-fatal-infos"], text=True, capture_output=True)
           out = (proc.stdout or "") + (proc.stderr or "")
           print(out)
           errors_or_warnings = []
