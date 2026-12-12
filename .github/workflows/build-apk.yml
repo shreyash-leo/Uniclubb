@@ -22,7 +22,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -37,10 +37,36 @@ jobs:
         run: flutter pub get
 
       - name: Analyze code
-        run: flutter analyze
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, sys
+          proc = subprocess.run(["flutter", "analyze"], text=True, capture_output=True)
+          out = (proc.stdout or "") + (proc.stderr or "")
+          print(out)
+          for line in out.splitlines():
+              m = re.match(r"^\s*(error|warning|info)\s+[•\-]\s+(.+?)\s+[•\-]\s+(.+?):(\d+):(\d+)\s+[•\-]\s+(.+)$", line)
+              if m:
+                  sev, msg, path, ln, col, code = m.groups()
+                  level = "error" if sev == "error" else "warning"
+                  print(f"::{level} file={path},line={ln},col={col}::{sev}: {msg} ({code})")
+          if proc.returncode != 0:
+              summary = " | ".join([l.strip() for l in out.splitlines() if l.strip()][:10])
+              print(f"::error ::flutter analyze failed: {summary}")
+          sys.exit(proc.returncode)
+          PY
 
       - name: Run tests
-        run: flutter test
+        run: |
+          python3 - <<'PY'
+          import subprocess, sys
+          proc = subprocess.run(["flutter", "test"], text=True, capture_output=True)
+          out = (proc.stdout or "") + (proc.stderr or "")
+          print(out)
+          if proc.returncode != 0:
+              tail = " | ".join([l.strip() for l in out.splitlines() if l.strip()][-12:])
+              print(f"::error ::flutter test failed: {tail}")
+          sys.exit(proc.returncode)
+          PY
 
       - name: Prepare Dart defines
         env:
