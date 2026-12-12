@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/auth/jwt_auth_service.dart';
 import '../../core/supabase/uniclub_repository.dart';
 import '../main/main_shell.dart';
 import 'auth_screen.dart';
-import 'account_security_screen.dart';
 import 'profile_onboarding_screen.dart';
 
 class AuthGate extends StatefulWidget {
@@ -22,7 +22,7 @@ class _AuthGateState extends State<AuthGate> {
   String? profileSessionToken;
   Future<Map<String, dynamic>?>? profileFuture;
 
-  Future<Map<String, dynamic>?> profileFor(Session session) {
+  Future<Map<String, dynamic>?> profileFor(JwtSession session) {
     if (profileFuture == null || profileSessionToken != session.accessToken) {
       profileSessionToken = session.accessToken;
       profileFuture = _loadProfileWithSessionRecovery();
@@ -37,8 +37,8 @@ class _AuthGateState extends State<AuthGate> {
     } catch (error) {
       if (!_isJwtIssuedInFuture(error)) rethrow;
 
-      // Auth and PostgREST can briefly disagree on time after a session is
-      // restored. Let the original token become valid before replacing it.
+      // Auth issuer and PostgREST can briefly disagree on time after a token
+      // is issued. Let the token become valid before attempting refresh.
       await Future<void>.delayed(const Duration(seconds: 2));
       try {
         return await repo.profile();
@@ -46,7 +46,7 @@ class _AuthGateState extends State<AuthGate> {
         if (!_isJwtIssuedInFuture(retryError)) rethrow;
       }
 
-      await Supabase.instance.client.auth.refreshSession();
+      await JwtAuthService.instance.refreshSession();
       await Future<void>.delayed(const Duration(seconds: 2));
       return repo.profile();
     }
@@ -61,17 +61,10 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = Supabase.instance.client.auth;
-    return StreamBuilder<AuthState>(
-      stream: auth.onAuthStateChange,
-      initialData:
-          AuthState(AuthChangeEvent.initialSession, auth.currentSession),
-      builder: (context, authSnapshot) {
-        final session = authSnapshot.data?.session;
+    return ValueListenableBuilder<JwtSession?>(
+      valueListenable: JwtAuthService.instance.sessionNotifier,
+      builder: (context, session, _) {
         if (session == null) return const AuthScreen();
-        if (authSnapshot.data?.event == AuthChangeEvent.passwordRecovery) {
-          return const ChangePasswordScreen(recovery: true);
-        }
         return FutureBuilder<Map<String, dynamic>?>(
           future: profileFor(session),
           builder: (context, profileSnapshot) {
@@ -99,9 +92,14 @@ class _AuthGateState extends State<AuthGate> {
               );
             }
             if (profile?['onboarding_complete'] != true) {
+              final initialProfile = <String, dynamic>{
+                if (session.user.fullName != null)
+                  'full_name': session.user.fullName,
+                ...?profile,
+              };
               return ProfileOnboardingScreen(
                 key: ValueKey(profileRevision),
-                profile: profile ?? const <String, dynamic>{},
+                profile: initialProfile,
                 onComplete: () {
                   if (mounted) setState(() => profileRevision++);
                 },
@@ -224,8 +222,8 @@ class _ProfileLoadError extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 _isJwtIssuedInFuture(error)
-                    ? 'Your secure session is temporarily out of sync. Make sure Date & Time is set automatically, then try again.'
-                    : 'Check your connection and try again. You can sign out if the problem continues.',
+                    ? 'Your JWT session is temporarily out of sync. Make sure Date & Time is set automatically, then try again.'
+                    : 'Check your connection and JWT permissions, then try again. You can sign out if the problem continues.',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
@@ -241,7 +239,7 @@ class _ProfileLoadError extends StatelessWidget {
                       label: const Text('Try again'),
                     ),
                   OutlinedButton(
-                    onPressed: () => Supabase.instance.client.auth.signOut(),
+                    onPressed: () => JwtAuthService.instance.signOut(),
                     child: const Text('Sign out'),
                   ),
                 ],
@@ -294,7 +292,7 @@ class SuspendedAccountScreen extends StatelessWidget {
                 ],
                 const SizedBox(height: 20),
                 OutlinedButton(
-                  onPressed: () => Supabase.instance.client.auth.signOut(),
+                  onPressed: () => JwtAuthService.instance.signOut(),
                   child: const Text('Sign out'),
                 ),
               ],

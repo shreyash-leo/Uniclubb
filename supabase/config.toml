@@ -15,15 +15,11 @@ enabled = true
 port = 54323
 
 [auth]
-enabled = true
-site_url = "io.supabase.uniclub://login-callback"
-additional_redirect_urls = ["io.supabase.uniclub://**", "http://localhost:3000/**"]
-enable_signup = true
+enabled = false
+enable_signup = false
 
 [auth.email]
-enable_signup = true
-double_confirm_changes = true
-enable_confirmations = true
+enable_signup = false
 
 [storage]
 enabled = true

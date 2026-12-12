@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app.dart';
+import '../../core/auth/jwt_auth_service.dart';
 import '../../core/supabase/uniclub_repository.dart';
 import '../../core/utils/validators.dart';
 import '../../shared/event_post_card.dart';
@@ -754,8 +755,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         'interests': list(interests),
         'onboarding_complete': true,
       }).eq('id', repo.userId);
-      await Supabase.instance.client.auth
-          .updateUser(UserAttributes(data: {'full_name': name.text.trim()}));
       if (mounted) Navigator.pop(context);
     } on PostgrestException catch (error) {
       if (mounted) {
@@ -832,7 +831,6 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final auth = Supabase.instance.client.auth;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
@@ -915,7 +913,7 @@ class SettingsScreen extends ConsumerWidget {
             leading: const Icon(Icons.logout),
             title: const Text('Sign out'),
             onTap: () async {
-              await auth.signOut();
+              await JwtAuthService.instance.signOut();
               if (context.mounted) {
                 Navigator.of(context).popUntil((route) => route.isFirst);
               }

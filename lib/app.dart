@@ -47,19 +47,20 @@ class _ConfigurationScreen extends StatelessWidget {
                   Icon(Icons.dns_outlined,
                       size: 64, color: Theme.of(context).colorScheme.primary),
                   const SizedBox(height: 20),
-                  Text('Connect Supabase',
+                  Text('Connect Backend',
                       style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: 12),
                   const Text(
                     'UniClub v2 is ready. Start it with your public Supabase '
-                    'project URL and publishable/anon key. Never place a service-role key in the app.',
+                    'project URL and publishable/anon key for data, plus an optional AUTH_BASE_URL for JWT login. Never place a service-role key in the app.',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 20),
                   const SelectableText(
                     'flutter run '
                     '--dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co '
-                    '--dart-define=SUPABASE_ANON_KEY=YOUR_PUBLIC_KEY',
+                    '--dart-define=SUPABASE_ANON_KEY=YOUR_PUBLIC_KEY '
+                    '--dart-define=AUTH_BASE_URL=https://YOUR_AUTH_API',
                     textAlign: TextAlign.center,
                   ),
                 ],

@@ -1,0 +1,77 @@
+name: Build Showcase APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: APK build mode
+        required: true
+        default: release
+        type: choice
+        options:
+          - release
+          - debug
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze code
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Prepare Dart defines
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          AUTH_BASE_URL: ${{ secrets.AUTH_BASE_URL }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          defines = {
+              "SUPABASE_URL": os.environ.get("SUPABASE_URL", ""),
+              "SUPABASE_ANON_KEY": os.environ.get("SUPABASE_ANON_KEY", ""),
+              "AUTH_BASE_URL": os.environ.get("AUTH_BASE_URL", ""),
+          }
+          with open("dart_defines.json", "w", encoding="utf-8") as f:
+              json.dump(defines, f, indent=2)
+          PY
+
+      - name: Build APK
+        env:
+          BUILD_MODE: ${{ inputs.build_mode || 'release' }}
+        run: |
+          if [ "$BUILD_MODE" = "debug" ]; then
+            flutter build apk --debug --dart-define-from-file=dart_defines.json
+          else
+            flutter build apk --release --dart-define-from-file=dart_defines.json
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: uniclub-showcase-apk
+          path: build/app/outputs/flutter-apk/app-*.apk
+          if-no-files-found: error

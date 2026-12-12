@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/auth/jwt_auth_service.dart';
 import '../../core/supabase/uniclub_repository.dart';
 import '../../core/utils/validators.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
-  const ChangePasswordScreen({super.key, this.recovery = false});
-  final bool recovery;
+  const ChangePasswordScreen({super.key});
 
   @override
   State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
@@ -14,6 +13,7 @@ class ChangePasswordScreen extends StatefulWidget {
 
 class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   final formKey = GlobalKey<FormState>();
+  final currentPassword = TextEditingController();
   final password = TextEditingController();
   final confirmation = TextEditingController();
   bool loading = false;
@@ -22,15 +22,16 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     if (!(formKey.currentState?.validate() ?? false)) return;
     setState(() => loading = true);
     try {
-      await Supabase.instance.client.auth.updateUser(
-        UserAttributes(password: password.text),
+      await JwtAuthService.instance.updatePassword(
+        currentPassword: currentPassword.text,
+        newPassword: password.text,
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Password updated securely.')));
         if (Navigator.canPop(context)) Navigator.pop(context);
       }
-    } on AuthException catch (error) {
+    } on JwtAuthException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(error.message)));
@@ -42,14 +43,34 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isApiConfigured = JwtAuthService.instance.isApiConfigured;
     return Scaffold(
-      appBar: AppBar(
-          title: Text(widget.recovery ? 'Reset password' : 'Change password')),
+      appBar: AppBar(title: const Text('Change password')),
       body: Form(
         key: formKey,
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            if (!isApiConfigured) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  'Password changes require AUTH_BASE_URL to be configured on your JWT auth server.',
+                ),
+              ),
+            ],
+            TextFormField(
+              controller: currentPassword,
+              obscureText: true,
+              validator: Validators.password,
+              decoration: const InputDecoration(labelText: 'Current password'),
+            ),
+            const SizedBox(height: 14),
             TextFormField(
               controller: password,
               obscureText: true,
@@ -66,13 +87,21 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             ),
             const SizedBox(height: 22),
             ElevatedButton(
-              onPressed: loading ? null : save,
+              onPressed: loading || !isApiConfigured ? null : save,
               child: Text(loading ? 'Saving…' : 'Update password'),
             ),
           ],
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    currentPassword.dispose();
+    password.dispose();
+    confirmation.dispose();
+    super.dispose();
   }
 }
 

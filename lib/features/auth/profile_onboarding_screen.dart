@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/auth/jwt_auth_service.dart';
 import '../../core/supabase/uniclub_repository.dart';
 import '../../core/utils/validators.dart';
 import '../../shared/widgets.dart';
@@ -86,9 +87,6 @@ class _ProfileOnboardingScreenState extends State<ProfileOnboardingScreen> {
         'interests': _list(interests),
         'onboarding_complete': true,
       }).eq('id', repo.userId);
-      await repo.client.auth.updateUser(
-        UserAttributes(data: {'full_name': fullName}),
-      );
       widget.onComplete();
     } on PostgrestException catch (error) {
       if (!mounted) return;
@@ -115,7 +113,7 @@ class _ProfileOnboardingScreenState extends State<ProfileOnboardingScreen> {
         actions: [
           TextButton(
             onPressed:
-                saving ? null : () => Supabase.instance.client.auth.signOut(),
+                saving ? null : () => JwtAuthService.instance.signOut(),
             child: const Text('Sign out'),
           ),
           const SizedBox(width: 8),

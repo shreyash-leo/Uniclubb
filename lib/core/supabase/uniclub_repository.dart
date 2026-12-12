@@ -3,17 +3,21 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../auth/jwt_auth_service.dart';
+
 class UniClubRepository {
-  UniClubRepository([SupabaseClient? client])
-      : client = client ?? Supabase.instance.client;
+  UniClubRepository([SupabaseClient? client, JwtAuthService? authService])
+      : client = client ?? Supabase.instance.client,
+        authService = authService ?? JwtAuthService.instance;
 
   final SupabaseClient client;
+  final JwtAuthService authService;
   static const _uuid = Uuid();
 
-  User? get user => client.auth.currentUser;
+  JwtUser? get user => authService.currentUser;
   String get userId {
     final authenticatedUser = user;
-    if (authenticatedUser == null) {
+    if (authenticatedUser == null || authenticatedUser.id.isEmpty) {
       throw StateError('This action requires an authenticated user.');
     }
     return authenticatedUser.id;
@@ -444,6 +448,6 @@ class UniClubRepository {
     if (response.status < 200 || response.status >= 300) {
       throw StateError('Account deletion failed.');
     }
-    await client.auth.signOut();
+    await authService.signOut();
   }
 }

@@ -1,9 +1,10 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/auth/jwt_auth_service.dart';
 import '../../core/config/app_config.dart';
 import '../../core/utils/validators.dart';
+
+enum _JwtAuthMode { credentials, token }
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -17,34 +18,49 @@ class _AuthScreenState extends State<AuthScreen> {
   final name = TextEditingController();
   final email = TextEditingController();
   final password = TextEditingController();
+  final accessToken = TextEditingController();
+  final refreshToken = TextEditingController();
+
+  _JwtAuthMode mode = AppConfig.isAuthApiConfigured
+      ? _JwtAuthMode.credentials
+      : _JwtAuthMode.token;
   bool signup = false;
   bool loading = false;
-  bool obscure = true;
+  bool obscurePassword = true;
 
-  SupabaseClient get client => Supabase.instance.client;
+  JwtAuthService get authService => JwtAuthService.instance;
 
   Future<void> submit() async {
     if (!(formKey.currentState?.validate() ?? false)) return;
     setState(() => loading = true);
     try {
+      if (mode == _JwtAuthMode.token) {
+        await authService.signInWithToken(
+          token: accessToken.text,
+          refreshToken: refreshToken.text,
+        );
+        return;
+      }
+
       if (signup) {
-        final result = await client.auth.signUp(
-          email: email.text.trim().toLowerCase(),
+        final result = await authService.signUp(
+          fullName: name.text,
+          email: email.text,
           password: password.text,
-          data: {'full_name': name.text.trim()},
-          emailRedirectTo: AppConfig.authRedirect,
         );
         if (result.session == null && mounted) {
-          _message('Check your inbox to verify your email, then sign in.');
+          _message(
+            result.message ?? 'Account created. Sign in with your credentials.',
+          );
           setState(() => signup = false);
         }
       } else {
-        await client.auth.signInWithPassword(
-          email: email.text.trim().toLowerCase(),
+        await authService.signInWithPassword(
+          email: email.text,
           password: password.text,
         );
       }
-    } on AuthException catch (error) {
+    } on JwtAuthException catch (error) {
       if (mounted) _message(error.message);
     } catch (_) {
       if (mounted) _message('Authentication failed. Check your connection.');
@@ -53,32 +69,14 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  Future<void> oauth(OAuthProvider provider) async {
+  String? _validateJwtToken(String? value) {
+    final requiredError = Validators.requiredField(value, label: 'JWT token');
+    if (requiredError != null) return requiredError;
     try {
-      await client.auth.signInWithOAuth(
-        provider,
-        redirectTo: AppConfig.authRedirect,
-        authScreenLaunchMode: LaunchMode.externalApplication,
-      );
-    } on AuthException catch (error) {
-      if (mounted) _message(error.message);
-    }
-  }
-
-  Future<void> forgotPassword() async {
-    final value = email.text.trim().toLowerCase();
-    if (Validators.email(value) != null) {
-      _message('Enter your account email first.');
-      return;
-    }
-    try {
-      await client.auth.resetPasswordForEmail(
-        value,
-        redirectTo: AppConfig.authRedirect,
-      );
-      if (mounted) _message('Password recovery link sent.');
-    } on AuthException catch (error) {
-      if (mounted) _message(error.message);
+      JwtSession.parse(value!);
+      return null;
+    } on JwtAuthException catch (error) {
+      return error.message;
     }
   }
 
@@ -90,6 +88,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isTokenMode = mode == _JwtAuthMode.token;
+
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -108,111 +109,168 @@ class _AuthScreenState extends State<AuthScreen> {
                         width: 68,
                         height: 68,
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primaryContainer,
+                          color: theme.colorScheme.primaryContainer,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: const Icon(Icons.hub_outlined, size: 36),
                       ),
                     ),
                     const SizedBox(height: 24),
-                    Text(signup ? 'Join UniClub' : 'Welcome back',
-                        style: Theme.of(context).textTheme.headlineMedium),
+                    Text(
+                      isTokenMode
+                          ? 'Sign in with JWT'
+                          : signup
+                              ? 'Join UniClub'
+                              : 'Welcome back',
+                      style: theme.textTheme.headlineMedium,
+                    ),
                     const SizedBox(height: 8),
-                    Text(signup
-                        ? 'Build your campus identity and find your community.'
-                        : 'Events, clubs, people and opportunities in one place.'),
-                    const SizedBox(height: 28),
-                    if (signup) ...[
-                      TextFormField(
-                        controller: name,
-                        validator: (value) =>
-                            Validators.requiredField(value, label: 'Name'),
-                        textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(
-                          labelText: 'Full name',
-                          prefixIcon: Icon(Icons.person_outline),
+                    Text(
+                      isTokenMode
+                          ? 'Authenticate using a signed JSON Web Token.'
+                          : signup
+                              ? 'Build your campus identity and find your community.'
+                              : 'Events, clubs, people and opportunities in one place.',
+                    ),
+                    const SizedBox(height: 20),
+                    SegmentedButton<_JwtAuthMode>(
+                      segments: const [
+                        ButtonSegment(
+                          value: _JwtAuthMode.credentials,
+                          label: Text('Email & Password'),
+                          icon: Icon(Icons.password_outlined),
+                        ),
+                        ButtonSegment(
+                          value: _JwtAuthMode.token,
+                          label: Text('JWT Token'),
+                          icon: Icon(Icons.key_outlined),
+                        ),
+                      ],
+                      selected: {mode},
+                      onSelectionChanged: loading
+                          ? null
+                          : (selection) =>
+                              setState(() => mode = selection.first),
+                    ),
+                    const SizedBox(height: 20),
+                    if (!isTokenMode && !AppConfig.isAuthApiConfigured) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'AUTH_BASE_URL is not configured. Pass --dart-define=AUTH_BASE_URL=https://... or switch to JWT Token for direct token sign-in.',
+                          style: theme.textTheme.bodySmall,
                         ),
                       ),
                       const SizedBox(height: 14),
                     ],
-                    TextFormField(
-                      controller: email,
-                      validator: Validators.email,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        prefixIcon: Icon(Icons.mail_outline),
+                    if (isTokenMode) ...[
+                      TextFormField(
+                        controller: accessToken,
+                        validator: _validateJwtToken,
+                        minLines: 3,
+                        maxLines: 6,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: const InputDecoration(
+                          labelText: 'Access JWT',
+                          hintText: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+                          alignLabelWithHint: true,
+                          prefixIcon: Icon(Icons.vpn_key_outlined),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: password,
-                      validator: signup
-                          ? Validators.strongPassword
-                          : Validators.password,
-                      obscureText: obscure,
-                      autofillHints: [
-                        signup
-                            ? AutofillHints.newPassword
-                            : AutofillHints.password
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: refreshToken,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: const InputDecoration(
+                          labelText: 'Refresh token (optional)',
+                          prefixIcon: Icon(Icons.refresh_outlined),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: loading ? null : submit,
+                        child: loading
+                            ? const SizedBox.square(
+                                dimension: 22,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2.5))
+                            : const Text('Continue with JWT'),
+                      ),
+                    ] else ...[
+                      if (signup) ...[
+                        TextFormField(
+                          controller: name,
+                          validator: (value) =>
+                              Validators.requiredField(value, label: 'Name'),
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            labelText: 'Full name',
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
                       ],
-                      onFieldSubmitted: (_) => loading ? null : submit(),
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(() => obscure = !obscure),
-                          icon: Icon(obscure
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined),
+                      TextFormField(
+                        controller: email,
+                        validator: Validators.email,
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.email],
+                        decoration: const InputDecoration(
+                          labelText: 'Email',
+                          prefixIcon: Icon(Icons.mail_outline),
                         ),
                       ),
-                    ),
-                    if (!signup)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: loading ? null : forgotPassword,
-                          child: const Text('Forgot password?'),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: password,
+                        validator: signup
+                            ? Validators.strongPassword
+                            : Validators.password,
+                        obscureText: obscurePassword,
+                        autofillHints: [
+                          signup
+                              ? AutofillHints.newPassword
+                              : AutofillHints.password
+                        ],
+                        onFieldSubmitted: (_) => loading ? null : submit(),
+                        decoration: InputDecoration(
+                          labelText: 'Password',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(
+                                () => obscurePassword = !obscurePassword),
+                            icon: Icon(obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined),
+                          ),
                         ),
                       ),
-                    const SizedBox(height: 8),
-                    ElevatedButton(
-                      onPressed: loading ? null : submit,
-                      child: loading
-                          ? const SizedBox.square(
-                              dimension: 22,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2.5))
-                          : Text(signup ? 'Create account' : 'Sign in'),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed:
-                          loading ? null : () => oauth(OAuthProvider.google),
-                      icon: const Icon(Icons.g_mobiledata_rounded, size: 28),
-                      label: const Text('Continue with Google'),
-                    ),
-                    if (defaultTargetPlatform == TargetPlatform.iOS ||
-                        defaultTargetPlatform == TargetPlatform.macOS) ...[
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: loading ? null : submit,
+                        child: loading
+                            ? const SizedBox.square(
+                                dimension: 22,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2.5))
+                            : Text(signup ? 'Create account' : 'Sign in'),
+                      ),
                       const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed:
-                            loading ? null : () => oauth(OAuthProvider.apple),
-                        icon: const Icon(Icons.apple),
-                        label: const Text('Continue with Apple'),
+                      TextButton(
+                        onPressed: loading
+                            ? null
+                            : () => setState(() => signup = !signup),
+                        child: Text(signup
+                            ? 'Already have an account? Sign in'
+                            : 'New here? Create an account'),
                       ),
                     ],
-                    const SizedBox(height: 10),
-                    TextButton(
-                      onPressed: loading
-                          ? null
-                          : () => setState(() => signup = !signup),
-                      child: Text(signup
-                          ? 'Already have an account? Sign in'
-                          : 'New here? Create an account'),
-                    ),
                   ],
                 ),
               ),
@@ -228,6 +286,8 @@ class _AuthScreenState extends State<AuthScreen> {
     name.dispose();
     email.dispose();
     password.dispose();
+    accessToken.dispose();
+    refreshToken.dispose();
     super.dispose();
   }
 }

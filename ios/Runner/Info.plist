@@ -6,17 +6,6 @@
 	<string>UniClub uses the camera to scan secure event attendance QR codes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>UniClub uses your photo library when you choose a profile photo, club image, event flyer, or receipt.</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>io.supabase.uniclub</string>
-			</array>
-		</dict>
-	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
