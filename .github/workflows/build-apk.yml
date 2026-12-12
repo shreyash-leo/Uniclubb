@@ -92,11 +92,19 @@ jobs:
         env:
           BUILD_MODE: ${{ inputs.build_mode || 'release' }}
         run: |
-          if [ "$BUILD_MODE" = "debug" ]; then
-            flutter build apk --debug --dart-define-from-file=dart_defines.json
-          else
-            flutter build apk --release --dart-define-from-file=dart_defines.json
-          fi
+          python3 - <<'PY'
+          import os, subprocess, sys
+          mode = "--debug" if os.environ.get("BUILD_MODE") == "debug" else "--release"
+          cmd = ["flutter", "build", "apk", mode, "--dart-define-from-file=dart_defines.json"]
+          proc = subprocess.run(cmd, text=True, capture_output=True)
+          out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+          print(out)
+          if proc.returncode != 0:
+              lines = [l.strip() for l in out.splitlines() if l.strip()]
+              tail = " | ".join(lines[-25:])
+              print(f"::error ::flutter build apk failed: {tail}")
+          sys.exit(proc.returncode)
+          PY
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
